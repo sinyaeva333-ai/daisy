@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ромашка</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: linear-gradient(135deg, #87CEEB, #98FB98);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            overflow: hidden;
+            font-family: Arial, sans-serif;
+        }
+
+        .scene {
+            position: relative;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Стебель */
+        .stem {
+            position: absolute;
+            width: 8px;
+            height: 150px;
+            background: linear-gradient(to bottom, #2d8a2d, #1a5c1a);
+            border-radius: 4px;
+            top: 100px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1;
+        }
+
+        /* Листок */
+        .leaf {
+            position: absolute;
+            width: 40px;
+            height: 20px;
+            background: linear-gradient(to right, #2d8a2d, #4caf50);
+            border-radius: 50% 0 50% 0;
+            top: 160px;
+            left: calc(50% + 4px);
+            transform-origin: left center;
+            transform: rotate(-30deg);
+        }
+
+        /* Контейнер ромашки */
+        .daisy {
+            position: relative;
+            width: 200px;
+            height: 200px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+
+        /* Центр цветка */
+        .center {
+            position: absolute;
+            width: 60px;
+            height: 60px;
+            background: radial-gradient(circle, #FFD700, #FFA500);
+            border-radius: 50%;
+            z-index: 10;
+            box-shadow: 0 0 15px rgba(255, 165, 0, 0.6);
+            cursor: default;
+        }
+
+        /* Лепесток */
+        .petal {
+            position: absolute;
+            width: 35px;
+            height: 80px;
+            background: linear-gradient(to top, #fff9c4, #ffffff);
+            border-radius: 50% 50% 30% 30%;
+            transform-origin: bottom center;
+            cursor: pointer;
+            transition: filter 0.2s;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+            z-index: 5;
+        }
+
+        .petal:hover {
+            filter: brightness(0.85) drop-shadow(0 0 8px #ffe066);
+        }
+
+        /* Анимация отлёта лепестка */
+        @keyframes flyAway {
+            0% {
+                opacity: 1;
+                transform: var(--start-transform) scale(1);
+            }
+            30% {
+                opacity: 1;
+                transform: var(--mid-transform) scale(1.1) rotate(var(--spin));
+            }
+            100% {
+                opacity: 0;
+                transform: var(--end-transform) scale(0.3) rotate(var(--spin-end));
+            }
+        }
+
+        .petal.flying {
+            animation: flyAway 1s ease-in forwards;
+            pointer-events: none;
+            z-index: 20;
+        }
+
+        /* Сообщение */
+        .message {
+            position: fixed;
+            top: 30px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(255,255,255,0.9);
+            padding: 12px 25px;
+            border-radius: 30px;
+            font-size: 18px;
+            color: #555;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.2);
+            opacity: 0;
+            transition: opacity 0.4s;
+            z-index: 100;
+        }
+
+        .message.show {
+            opacity: 1;
+        }
+
+        /* Анимация появления */
+        @keyframes bloomIn {
+            0% { transform: scale(0) rotate(-180deg); opacity: 0; }
+            70% { transform: scale(1.1) rotate(5deg); }
+            100% { transform: scale(1) rotate(0deg); opacity: 1; }
+        }
+
+        .daisy {
+            animation: bloomIn 1s ease-out forwards;
+        }
+
+        /* Финальное сообщение */
+        .final-message {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px 40px;
+            border-radius: 20px;
+            font-size: 28px;
+            text-align: center;
+            box-shadow: 0 8px 30px rgba(0,0,0,0.3);
+            display: none;
+            z-index: 200;
+        }
+
+        .restart-btn {
+            margin-top: 15px;
+            padding: 10px 25px;
+            font-size: 16px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 20px;
+            cursor: pointer;
+            display: block;
+            width: 100%;
+        }
+
+        .restart-btn:hover {
+            background: #388e3c;
+        }
+    </style>
+</head>
+<body>
+
+<div class="message" id="message">🌼 Нажми на лепесток!</div>
+
+<div class="scene">
+    <div class="stem"></div>
+    <div class="leaf"></div>
+    <div class="daisy" id="daisy">
+        <div class="center"></div>
+    </div>
+</div>
+
+<div class="final-message" id="finalMsg">
+    🍃 Все лепестки облетели!<br>
+    <small style="font-size:16px; color:#888;">Любит... не любит... 😄</small>
+    <button class="restart-btn" onclick="restartDaisy()">🌱 Вырастить снова</button>
+</div>
+
+<script>
+    const PETAL_COUNT = 12;
+    let petalsLeft = PETAL_COUNT;
+    const messages = [
+        "Любит 💛", "Не любит 💔", "Любит 💛", "Не любит 💔",
+        "Любит 💛", "Не любит 💔", "Любит 💛", "Не любит 💔",
+        "Любит 💛", "Не любит 💔", "Любит 💛", "Не любит 💔"
+    ];
+
+    function createDaisy() {
+        const daisy = document.getElementById('daisy');
+        // Удаляем старые лепестки
+        document.querySelectorAll('.petal').forEach(p => p.remove());
+        petalsLeft = PETAL_COUNT;
+
+        for (let i = 0; i < PETAL_COUNT; i++) {
+            const petal = document.createElement('div');
+            petal.classList.add('petal');
+            petal.dataset.index = i;
+
+            const angle = (360 / PETAL_COUNT) * i - 90;
+            const rad = angle * Math.PI / 180;
+            const dist = 55; // расстояние от центра
+
+            const x = Math.cos(rad) * dist;
+            const y = Math.sin(rad) * dist;
+
+            petal.style.left = `calc(50% - 17.5px + ${x}px)`;
+            petal.style.top = `calc(50% - 70px + ${y}px)`;
+            petal.style.transform = `rotate(${angle + 90}deg)`;
+            petal.style.setProperty('--start-transform', `rotate(${angle + 90}deg)`);
+
+            // Направление отлёта
+            const flyX = Math.cos(rad) * (200 + Math.random() * 150);
+            const flyY = Math.sin(rad) * (200 + Math.random() * 150);
+            const spin = (Math.random() - 0.5) * 360;
+
+            petal.style.setProperty('--mid-transform',
+                `translate(${flyX * 0.3}px, ${flyY * 0.3}px) rotate(${angle + 90 + spin * 0.3}deg)`);
+            petal.style.setProperty('--end-transform',
+                `translate(${flyX}px, ${flyY}px) rotate(${angle + 90}deg)`);
+            petal.style.setProperty('--spin', `${spin}deg`);
+            petal.style.setProperty('--spin-end', `${spin * 2}deg`);
+
+            petal.addEventListener('click', () => removePetal(petal, i));
+            daisy.appendChild(petal);
+        }
+    }
+
+    function showMessage(text) {
+        const msg = document.getElementById('message');
+        msg.textContent = text;
+        msg.classList.add('show');
+        clearTimeout(window._msgTimer);
+        window._msgTimer = setTimeout(() => msg.classList.remove('show'), 2000);
+    }
+
+    function removePetal(petal, index) {
+        petal.classList.add('flying');
+        petalsLeft--;
+
+        showMessage(messages[PETAL_COUNT - petalsLeft - 1]);
+
+        setTimeout(() => {
+            petal.remove();
+            if (petalsLeft === 0) {
+                setTimeout(() => {
+                    document.getElementById('finalMsg').style.display = 'block';
+                }, 500);
+            }
+        }, 1000);
+    }
+
+    function restartDaisy() {
+        document.getElementById('finalMsg').style.display = 'none';
+        const daisy = document.getElementById('daisy');
+        daisy.style.animation = 'none';
+        setTimeout(() => {
+            daisy.style.animation = 'bloomIn 1s ease-out forwards';
+            createDaisy();
+        }, 50);
+    }
+
+    // Запуск
+    window.onload = () => {
+        createDaisy();
+        setTimeout(() => showMessage("🌼 Нажми на лепесток!"), 1200);
+    };
+</script>
+
+</body>
+</html>
